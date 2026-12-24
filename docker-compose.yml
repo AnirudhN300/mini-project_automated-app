@@ -1,4 +1,25 @@
 services:
+  mysql:
+    image: mysql:8.4
+    container_name: employflow-mysql
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:?Database name missing}
+      MYSQL_USER: ${DB_USER:?Database user missing}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Database password missing}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Root password missing}
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    networks:
+      - employee-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   backend:
     build:
       context: ./backend
@@ -6,6 +27,11 @@ services:
     container_name: employee-backend
     ports:
       - "8084:8082"
+    env_file:
+      - .env
+    depends_on:
+      mysql:
+        condition: service_healthy
     networks:
       - employee-network
     restart: unless-stopped
@@ -22,6 +48,9 @@ services:
     networks:
       - employee-network
     restart: unless-stopped
+
+volumes:
+  mysql_data:
 
 networks:
   employee-network:
