@@ -7,14 +7,12 @@ pipeline {
     }
 
     environment {
-        DOCKERHUB_USERNAME = 'anirudhn202'
         BACKEND_IMAGE = 'anirudhn202/employee-backend'
         FRONTEND_IMAGE = 'anirudhn202/employee-frontend'
         IMAGE_TAG = "${BUILD_NUMBER}"
     }
 
     stages {
-
         stage('Checkout') {
             steps {
                 checkout scm
@@ -29,7 +27,7 @@ pipeline {
             }
         }
 
-        stage('Frontend Build and Test') {
+        stage('Frontend Test and Build') {
             steps {
                 dir('frontend') {
                     sh 'npm ci'
@@ -51,7 +49,7 @@ pipeline {
             }
         }
 
-        stage('Docker Hub Login and Push') {
+        stage('Docker Hub Push') {
             steps {
                 withCredentials([
                     usernamePassword(
@@ -67,7 +65,6 @@ pipeline {
 
                         docker push ${BACKEND_IMAGE}:${IMAGE_TAG}
                         docker push ${BACKEND_IMAGE}:latest
-
                         docker push ${FRONTEND_IMAGE}:${IMAGE_TAG}
                         docker push ${FRONTEND_IMAGE}:latest
 
@@ -76,27 +73,15 @@ pipeline {
                 }
             }
         }
-
-        stage('Deploy to AWS EC2 using Ansible') {
-            steps {
-                sh '''
-                    cd ansible
-                    ansible-playbook -i inventory.ini deploy.yml \
-                        --extra-vars "image_tag=${IMAGE_TAG}"
-                '''
-            }
-        }
     }
 
     post {
         success {
-            echo 'Application build, tests, Docker push and deployment completed successfully!'
+            echo 'Build, tests and Docker Hub push completed successfully!'
         }
-
         failure {
-            echo 'Pipeline failed. Check the stage logs for details.'
+            echo 'Pipeline failed. Check the stage logs.'
         }
-
         always {
             echo 'Jenkins pipeline execution finished.'
         }

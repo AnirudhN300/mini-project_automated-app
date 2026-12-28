@@ -11,43 +11,83 @@ describe('Employee Management Dashboard', () => {
   })
 
   test('displays employee records successfully', async () => {
-    global.fetch.mockResolvedValue({
-      ok: true,
-      json: async () => [
-        { id: 1, name: 'Anirudh', role: 'DevOps Engineer' },
-        { id: 2, name: 'Dhanush', role: 'Java Developer' },
-        { id: 3, name: 'Swati', role: 'QA Engineer' }
-      ]
-    })
+    const apiData = {
+      '/api/employees': [
+        {
+          id: 1,
+          name: 'Anirudh',
+          role: 'DevOps Engineer',
+          department: 'Engineering',
+          email: 'anirudh@example.com',
+          status: 'Active',
+        },
+        {
+          id: 2,
+          name: 'Dhanush',
+          role: 'Java Developer',
+          department: 'Development',
+          email: 'dhanush@example.com',
+          status: 'Active',
+        },
+        {
+          id: 3,
+          name: 'Swati',
+          role: 'QA Engineer',
+          department: 'Testing',
+          email: 'swati@example.com',
+          status: 'Inactive',
+        },
+      ],
+      '/api/departments': [
+        { id: 1, name: 'Engineering' },
+        { id: 2, name: 'Development' },
+        { id: 3, name: 'Testing' },
+      ],
+      '/api/job-roles': [
+        { id: 1, title: 'DevOps Engineer' },
+        { id: 2, title: 'Java Developer' },
+        { id: 3, title: 'QA Engineer' },
+      ],
+    }
+
+    global.fetch.mockImplementation(url =>
+      Promise.resolve({
+        ok: true,
+        json: async () => apiData[url],
+      })
+    )
 
     render(<App />)
 
     expect(await screen.findByText('Anirudh')).toBeInTheDocument()
     expect(screen.getByText('Dhanush')).toBeInTheDocument()
     expect(screen.getByText('Swati')).toBeInTheDocument()
-    expect(screen.getByText('Total Employees: 3')).toBeInTheDocument()
+    expect(screen.getByText('3 employees')).toBeInTheDocument()
   })
 
-  test('displays loading message while fetching employees', async () => {
-    let resolveFetch
+  test('displays loading message while fetching data', async () => {
+    const pendingResolvers = []
 
-    global.fetch.mockReturnValue(
-      new Promise(resolve => {
-        resolveFetch = resolve
-      })
+    global.fetch.mockImplementation(
+      () =>
+        new Promise(resolve => {
+          pendingResolvers.push(resolve)
+        })
     )
 
     render(<App />)
 
-    expect(screen.getByText('Loading employees...')).toBeInTheDocument()
+    expect(screen.getByText('Loading data...')).toBeInTheDocument()
 
-    resolveFetch({
-      ok: true,
-      json: async () => []
+    pendingResolvers.forEach(resolve => {
+      resolve({
+        ok: true,
+        json: async () => [],
+      })
     })
 
     await waitFor(() => {
-      expect(screen.queryByText('Loading employees...')).not.toBeInTheDocument()
+      expect(screen.queryByText('Loading data...')).not.toBeInTheDocument()
     })
   })
 
