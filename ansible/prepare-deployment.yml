@@ -1,0 +1,29 @@
+---
+- name: Prepare EmployFlow deployment directory
+  hosts: web
+  become: true
+
+  tasks:
+    - name: Create application directory
+      file:
+        path: /opt/employflow
+        state: directory
+        owner: ubuntu
+        group: ubuntu
+        mode: '0750'
+
+    - name: Copy AWS Docker Compose configuration
+      copy:
+        src: /home/anirudhn/automate-app/docker-compose.aws.yml
+        dest: /opt/employflow/docker-compose.yml
+        owner: ubuntu
+        group: ubuntu
+        mode: '0644'
+
+    - name: Copy production environment variables
+      copy:
+        src: /home/anirudhn/automate-app/.env.aws
+        dest: /opt/employflow/.env
+        owner: ubuntu
+        group: ubuntu
+        mode: '0600'
