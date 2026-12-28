@@ -73,11 +73,31 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy to AWS EC2') {
+            steps {
+                withCredentials([
+                    sshUserPrivateKey(
+                        credentialsId: 'ec2-ssh-key',
+                        keyFileVariable: 'EC2_SSH_KEY',
+                        usernameVariable: 'EC2_SSH_USER'
+                    )
+                ]) {
+                    sh '''
+                        ansible-playbook \
+                            -i ansible/inventory.ini \
+                            ansible/deploy.yml \
+                            -e "ansible_user=$EC2_SSH_USER" \
+                            -e "ansible_ssh_private_key_file=$EC2_SSH_KEY"
+                    '''
+                }
+            }
+        }
     }
 
     post {
         success {
-            echo 'Build, tests and Docker Hub push completed successfully!'
+            echo 'Build, tests, Docker Hub push and AWS deployment completed successfully!'
         }
         failure {
             echo 'Pipeline failed. Check the stage logs.'

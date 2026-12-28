@@ -1,0 +1,29 @@
+---
+- name: Deploy EmployFlow application to AWS EC2
+  hosts: web
+  become: true
+
+  tasks:
+    - name: Pull latest Docker images
+      command: docker compose --env-file .env pull
+      args:
+        chdir: /opt/employflow
+
+    - name: Start updated application containers
+      command: docker compose --env-file .env up -d
+      args:
+        chdir: /opt/employflow
+
+    - name: Wait for application API to become healthy
+      uri:
+        url: http://127.0.0.1/api/employees
+        method: GET
+        status_code: 200
+      register: app_health
+      retries: 12
+      delay: 10
+      until: app_health.status == 200
+
+    - name: Display deployment result
+      debug:
+        msg: "EmployFlow deployment completed successfully!"
